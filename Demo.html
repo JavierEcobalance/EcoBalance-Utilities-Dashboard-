@@ -1,0 +1,1161 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Utilities & Carbon Dashboard — North Northamptonshire Council</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Fonts: Helvetica stack -->
+  <style>
+    :root{
+      /* EcoBalance brand palette */
+      --brand-green:#165C5A;
+      --brand-dark:#193E3F;
+      --brand-accent:#8BB366;
+      --grey-900:#262626;
+      --grey-600:#666666;
+      --grey-100:#E6E6E6;
+
+      /* UI theme (dark, brand-led) */
+      --bg: var(--brand-dark);
+      --card: #0f2a2b;
+      --text: #ffffff;
+      --muted: rgba(230,230,230,.8);
+      --accent: var(--brand-accent);
+      --accent-2: var(--brand-green);
+      --ring: rgba(255,255,255,.12);
+      --radius: 16px;
+
+      /* Status */
+      --ok: var(--brand-accent);
+      --warn: #e0b366;
+      --danger: #e06666;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background:var(--bg); color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      line-height:1.3;
+    }
+    .shell{max-width:1260px; margin:0 auto; padding:28px 20px 96px}
+    header{display:flex; align-items:center; gap:16px; margin-bottom:20px;}
+    header img{
+      height:96px; width:auto; display:block;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,.5)) brightness(1.12);
+    }
+    .brand h1{margin:0; font-size:22px; font-weight:700}
+    .brand p{margin:2px 0 0; color:var(--muted); font-size:13px}
+
+    .bar{
+      display:flex; align-items:center; gap:12px; margin:18px 0 24px; flex-wrap:wrap;
+    }
+    .chip{
+      background:linear-gradient(90deg, rgba(139,179,102,.15), rgba(22,92,90,.15));
+      border:1px solid var(--ring);
+      border-radius:999px; padding:8px 12px; font-size:13px; color:var(--muted)
+    }
+    .bar select,.bar input{
+      appearance:none; background:var(--card); color:var(--text);
+      border:1px solid var(--ring); border-radius:10px; padding:10px 12px; font-size:14px
+    }
+    .bar .btn{
+      border:1px solid var(--ring); background:transparent; color:var(--text);
+      padding:8px 12px; border-radius:10px; cursor:pointer; font-size:13px;
+    }
+    .bar .btn:hover{outline:2px solid var(--ring)}
+    .bar .btn.primary{
+      background:linear-gradient(90deg, var(--accent), var(--accent-2)); color:#071a19; font-weight:700; border:none
+    }
+
+    .grid{ display:grid; grid-template-columns:repeat(12,1fr); gap:16px; }
+    .card{
+      background:var(--card); border:1px solid var(--ring); border-radius:var(--radius);
+      padding:16px; box-shadow:0 6px 20px rgba(0,0,0,.25);
+    }
+
+    .kpi{display:flex; align-items:baseline; gap:10px}
+    .kpi h3{margin:0; font-size:13px; color:var(--muted); font-weight:600}
+    .kpi .v{font-size:26px; font-weight:800; letter-spacing:.2px}
+
+    .progress-wrap{margin-top:6px; height:8px; background:#0b2021; border-radius:999px; overflow:hidden; border:1px solid var(--ring)}
+    .progress-bar{height:100%; background:linear-gradient(90deg, var(--accent), var(--accent-2)); width:0%}
+
+    .tabs{display:flex; gap:8px; margin:18px 0}
+    .tab{
+      background:transparent; color:var(--text);
+      border:1px solid var(--ring); border-radius:999px; padding:8px 12px; cursor:pointer; font-size:13px
+    }
+    .tab.active{
+      background:linear-gradient(90deg, var(--accent), var(--accent-2));
+      color:#071a19; font-weight:700
+    }
+
+    table{width:100%; border-collapse:collapse; font-size:13px}
+    th,td{padding:10px 8px; border-bottom:1px solid rgba(255,255,255,.06)}
+    th{color:var(--muted); text-align:left; font-weight:600; user-select:none; cursor:pointer}
+    tr:hover td{background:rgba(255,255,255,.03)}
+    th .sort{opacity:.5; font-size:11px; margin-left:6px}
+    .row-actions{display:flex; gap:8px}
+
+    .pill{padding:4px 8px; border-radius:999px; font-size:12px; border:1px solid transparent}
+    .pill.green{background:rgba(139,179,102,.14); color:var(--ok); border-color:rgba(139,179,102,.4)}
+    .pill.amber{background:rgba(224,179,102,.14); color:var(--warn); border-color:rgba(224,179,102,.35)}
+    .pill.grey{background:rgba(102,102,102,.14); color:var(--grey-600); border-color:rgba(102,102,102,.35)}
+    .pill.red{background:rgba(224,102,102,.14); color:var(--danger); border-color:rgba(224,102,102,.35)}
+
+    .footer-note{margin-top:20px; color:var(--muted); font-size:12px}
+    .footer-legal{margin-top:6px; color:var(--muted); font-size:11px}
+
+    .toast{
+      position:fixed; right:16px; bottom:16px; background:#0f2a2b; color:#e6e6e6;
+      border:1px solid var(--ring); padding:10px 12px; border-radius:10px; font-size:12px; opacity:0;
+      transform:translateY(6px); transition:all .25s ease; pointer-events:none; z-index:9999;
+    }
+    .toast.show{opacity:1; transform:translateY(0)}
+
+    input[type="file"]#hiddenImport{position:absolute; opacity:0; width:0; height:0; pointer-events:none}
+
+    /* Modal (brand-styled) */
+    .modal-backdrop{
+      position:fixed; inset:0; background:rgba(0,0,0,.5); display:flex; align-items:center; justify-content:center; z-index:9998;
+    }
+    .modal{
+      width:min(760px, 92vw); background:var(--card); border:1px solid var(--ring); border-radius:16px; padding:16px;
+      box-shadow:0 10px 30px rgba(0,0,0,.5);
+    }
+    .modal h3{margin:0 0 8px 0}
+    .form-grid{display:grid; grid-template-columns:repeat(2, 1fr); gap:12px}
+    .form-grid label{font-size:12px; color:var(--muted)}
+    .form-grid input,.form-grid select, .form-grid textarea{
+      width:100%; background:#0b2021; color:var(--text); border:1px solid var(--ring); border-radius:10px; padding:10px 12px; font-size:14px
+    }
+    .modal-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:12px}
+
+    /* Inline controls */
+    .inline-controls{display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-top:8px}
+    .inline-controls label{font-size:12px; color:var(--muted)}
+    .inline-controls input[type="number"]{
+      width:90px; background:var(--card); color:var(--text); border:1px solid var(--ring); border-radius:8px; padding:6px 8px; font-size:12px;
+    }
+    .range{appearance:none; width:180px; background:transparent;}
+    .range::-webkit-slider-runnable-track{height:4px; background:linear-gradient(90deg,var(--accent),var(--accent-2)); border-radius:4px}
+    .range::-webkit-slider-thumb{appearance:none; width:14px; height:14px; border-radius:50%; background:#fff; margin-top:-5px}
+
+    /* Login lock (demo) */
+    .lock{
+      position:fixed; inset:0; background:linear-gradient(180deg, rgba(25,62,63,.85), rgba(15,42,43,.95));
+      display:flex; align-items:center; justify-content:center; z-index:10000;
+    }
+    .lock-card{
+      width:min(420px, 92vw); background:var(--card); border:1px solid var(--ring); border-radius:16px; padding:18px 16px;
+      box-shadow:0 10px 30px rgba(0,0,0,.5); text-align:center;
+    }
+    .lock-card h2{margin:6px 0 8px 0}
+    .lock-card input{width:100%; margin-top:10px; background:#0b2021; color:#fff; border:1px solid var(--ring); border-radius:10px; padding:10px 12px; font-size:14px}
+    .lock-card button{margin-top:12px}
+
+    /* Heatmap */
+    .heatmap{display:grid; grid-template-columns: 72px repeat(24, 1fr); gap:4px; font-size:11px}
+    .heatmap .cell{
+      height:16px; border-radius:4px; border:1px solid rgba(255,255,255,.06);
+      background:#0b2021;
+    }
+  </style>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- React + ReactDOM + Babel -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <!-- Put this file next to the HTML -->
+      <img src="ecobalance-logo.png" alt="EcoBalance Solutions logo" />
+      <div class="brand">
+        <h1>Utilities & Carbon Dashboard — North Northamptonshire Council</h1>
+        <p>EcoBalance Solutions · Innovate Today. Sustain Tomorrow.</p>
+      </div>
+    </header>
+
+    <div id="app"></div>
+
+    <p class="footer-note">
+      Demo data. Connect to CSV/Excel/API to go live. Styled to EcoBalance brand (Helvetica stack).
+    </p>
+    <div class="footer-legal">
+      © EcoBalance Solutions Limited. All rights reserved. This dashboard, design, and code are EcoBalance Solutions Limited intellectual property. 
+      Unauthorised copying, modification, or distribution is prohibited without written consent.
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <input id="hiddenImport" type="file" accept=".csv" />
+
+  <!-- LOGIN LOCK (demo only; not secure for production) -->
+  <div id="lock" class="lock" style="display:none;">
+    <div class="lock-card">
+      <h2>EcoBalance Dashboard</h2>
+      <p style="color:var(--muted)">Enter access passphrase</p>
+      <input id="lockInput" type="password" placeholder="Passphrase" />
+      <div style="display:flex; gap:8px; justify-content:center">
+        <button class="bar .btn primary" onclick="unlock()">Unlock</button>
+      </div>
+      <p class="footer-note">Demo lock — use real HTTP auth / SSO in production.</p>
+    </div>
+  </div>
+
+  <script type="text/babel">
+    const { useEffect, useRef, useState, Fragment, useMemo } = React;
+
+    // ----- Demo data -----
+    const DEMO_SITES = [
+      { id: crypto.randomUUID(), site: "Oakham Enterprise Park", elec_kwh: 182000, gas_kwh: 79000, water_m3: 930, area_m2: 11800, bms:false, anomalies:3, tenants: 42, service_charge_recovery: 0.62, budget_ytd: 115000, notes:"Replace legacy meters.", tariff_expiry:"2026-03" },
+      { id: crypto.randomUUID(), site: "Catmose HQ",             elec_kwh: 126000, gas_kwh: 64000, water_m3: 510, area_m2: 8200,  bms:true,  anomalies:1, tenants: 0,  service_charge_recovery: 1.00, budget_ytd: 82000,  notes:"Optimise BMS schedules.", tariff_expiry:"2025-12" },
+      { id: crypto.randomUUID(), site: "Library",                elec_kwh: 42000,  gas_kwh: 21000, water_m3: 140, area_m2: 1800,  bms:false, anomalies:2, tenants: 0,  service_charge_recovery: 1.00, budget_ytd: 22000,  notes:"Lighting retrofit candidate.", tariff_expiry:"2025-10" },
+      { id: crypto.randomUUID(), site: "Museum",                 elec_kwh: 28000,  gas_kwh: 9000,  water_m3: 90,  area_m2: 1200,  bms:false, anomalies:1, tenants: 0,  service_charge_recovery: 1.00, budget_ytd: 16000,  notes:"Humidity control review.", tariff_expiry:"2027-01" },
+      { id: crypto.randomUUID(), site: "Depot",                  elec_kwh: 67000,  gas_kwh: 38000, water_m3: 400, area_m2: 5200,  bms:false, anomalies:2, tenants: 0,  service_charge_recovery: 1.00, budget_ytd: 54000,  notes:"Night load high at weekends.", tariff_expiry:"2026-06" },
+    ];
+
+    const DEMO_TENANTS = [
+      { id: crypto.randomUUID(), unit:"OEP – Unit 3", meter:"E-003", site:"Oakham Enterprise Park", customer_id:null, last_kwh: 2200, tariff_p: 24, billed:"£528", status:"Pending", invoice_date:"2025-06-05", notes:"New contact from Sept." },
+      { id: crypto.randomUUID(), unit:"OEP – Unit 7", meter:"E-007", site:"Oakham Enterprise Park", customer_id:null, last_kwh: 1980, tariff_p: 24, billed:"£475", status:"Issued",  invoice_date:"2025-07-10", notes:"Awaiting PO." },
+      { id: crypto.randomUUID(), unit:"OEP – Unit 12", meter:"W-012", site:"Oakham Enterprise Park", customer_id:null, last_m3: 34,  tariff_p: 220, billed:"£74.80", status:"Pending", invoice_date:"2025-05-28", notes:"Leak confirmed May." },
+    ];
+
+    const DEMO_CUSTOMERS = [
+      { id: crypto.randomUUID(), org:"Acme Fabrication Ltd", contact:"Jo Smith", email:"accounts@acme.co.uk", address:"Unit 7, OEP, Oakham LE15", notes:"Prefers PDF invoices" },
+    ];
+
+    const DEFAULT_TARIFF = { elec_p_kwh: 0.24, gas_p_kwh: 0.07, water_p_m3: 2.20 };
+
+    // Carbon factors (editable in UI)
+    const DEFAULT_CF = { elec_kg_per_kwh: 0.20, gas_kg_per_kwh: 0.183, water_kg_per_m3: 0.34 };
+
+    // ----- Utils -----
+    function toast(msg){
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(()=>el.classList.remove('show'), 1800);
+    }
+
+    function currency(v){ return "£" + (Math.round((v||0)*100)/100).toLocaleString(); }
+
+    function exportCSV(filename, rows){
+      if (!rows.length) return;
+      const esc = v => (`"${String(v ?? "").replaceAll('"','""')}"`);
+      const header = Object.keys(rows[0]).join(",");
+      const body = rows.map(r => Object.values(r).map(esc).join(",")).join("\n");
+      const blob = new Blob([header + "\n" + body], {type:"text/csv;charset=utf-8;"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+      toast("CSV exported");
+    }
+
+    function parseCSV(text){
+      const lines = text.split(/\r?\n/).filter(Boolean);
+      if (!lines.length) return [];
+      const headers = lines[0].split(",").map(h => h.trim());
+      return lines.slice(1).map(line => {
+        const cols = line.split(",");
+        const obj = {};
+        headers.forEach((h,i)=> obj[h] = isNaN(cols[i]) ? cols[i] : Number(cols[i]));
+        return obj;
+      });
+    }
+
+    // ----- Charts -----
+    function LineChart({ labels, datasets }){
+      const ref = useRef(null);
+      const chartRef = useRef(null);
+      useEffect(()=>{
+        if (chartRef.current) chartRef.current.destroy();
+        chartRef.current = new Chart(ref.current, {
+          type:'line',
+          data:{ labels, datasets },
+          options:{
+            responsive:true, maintainAspectRatio:false,
+            plugins:{ legend:{ labels:{ color:'rgba(230,230,230,.9)' } } },
+            scales:{
+              x:{ ticks:{ color:'rgba(230,230,230,.7)' }, grid:{ color:'rgba(255,255,255,.06)'} },
+              y:{ ticks:{ color:'rgba(230,230,230,.7)' }, grid:{ color:'rgba(255,255,255,.06)'} }
+            },
+            elements:{ line:{ tension:.35 }, point:{ radius:0 } }
+          }
+        });
+        return ()=>chartRef.current?.destroy();
+      }, [labels.join("|"), JSON.stringify(datasets)]);
+      return <div style={{height:280}}><canvas ref={ref}/></div>;
+    }
+
+    function DoughnutChart({ labels, data }){
+      const ref = useRef(null);
+      const chartRef = useRef(null);
+      useEffect(()=>{
+        if (chartRef.current) chartRef.current.destroy();
+        chartRef.current = new Chart(ref.current, {
+          type:'doughnut',
+          data:{
+            labels,
+            datasets:[{
+              data,
+              backgroundColor:["#8BB366","#165C5A","#93b8b6"],
+              borderColor:"rgba(0,0,0,0)",
+            }]
+          },
+          options:{
+            plugins:{ legend:{ labels:{ color:'rgba(230,230,230,.9)' } } },
+            cutout:"65%",
+          }
+        });
+        return ()=>chartRef.current?.destroy();
+      }, [labels.join("|"), data.join("|")]);
+      return <div style={{height:280}}><canvas ref={ref}/></div>;
+    }
+
+    // Heat color helper
+    function heatColor(value, max){
+      const t = Math.min(1, value / (max||1));
+      const g = Math.round(90 + 165*(1-t));
+      const r = Math.round(22 + 133*t);
+      return `rgb(${r},${g},90)`;
+    }
+
+    // ----- Modals -----
+    const Modal = ({title, children, onClose}) => (
+      <div className="modal-backdrop" onClick={(e)=>{ if(e.target.classList.contains('modal-backdrop')) onClose(); }}>
+        <div className="modal">
+          <h3>{title}</h3>
+          {children}
+        </div>
+      </div>
+    );
+
+    // ----- App -----
+    function App(){
+      const [month, setMonth] = useState("2025-07");
+      const [tab, setTab] = useState("Sites");
+      const [filter, setFilter] = useState("All");
+      const [sites, setSites] = useState(()=> JSON.parse(localStorage.getItem("sites")||"null") || DEMO_SITES);
+      const [tenants, setTenants] = useState(()=> JSON.parse(localStorage.getItem("tenants")||"null") || DEMO_TENANTS);
+      const [customers, setCustomers] = useState(()=> JSON.parse(localStorage.getItem("customers")||"null") || DEMO_CUSTOMERS);
+      const [tariff, setTariff] = useState(()=> JSON.parse(localStorage.getItem("tariff")||"null") || DEFAULT_TARIFF);
+      const [cf, setCf] = useState(()=> JSON.parse(localStorage.getItem("cf")||"null") || DEFAULT_CF);
+      const [anomThreshold, setAnomThreshold] = useState(0.35);
+      const [sort, setSort] = useState({ key:"intensity", dir:"desc" });
+
+      // Modals
+      const [openModal, setOpenModal] = useState(null); // 'site' | 'tenant' | 'customer' | 'bulk' | 'notes'
+      const [form, setForm] = useState({});
+      const [notesCtx, setNotesCtx] = useState({ type:null, id:null, text:"" });
+
+      // KPI derivations
+      const totals = useMemo(()=>{
+        const totalElec = sites.reduce((a,s)=>a+(+s.elec_kwh||0),0);
+        const totalGas  = sites.reduce((a,s)=>a+(+s.gas_kwh||0),0);
+        const totalWater= sites.reduce((a,s)=>a+(+s.water_m3||0),0);
+        const cost = totalElec*tariff.elec_p_kwh/100 + totalGas*tariff.gas_p_kwh/100 + totalWater*tariff.water_p_m3;
+        // carbon (tCO2e)
+        const tco2 = (totalElec*cf.elec_kg_per_kwh + totalGas*cf.gas_kg_per_kwh + totalWater*cf.water_kg_per_m3)/1000;
+        const budget = sites.reduce((a,s)=>a + (+s.budget_ytd||0), 0);
+        return { totalElec, totalGas, totalWater, cost, tco2, budget };
+      }, [sites, tariff, cf]);
+
+      const withIntensity = useMemo(()=>{
+        return sites.map(s => ({
+          ...s,
+          intensity: Math.round(((+s.elec_kwh||0) + (+s.gas_kwh||0)) / Math.max(1,(+s.area_m2||0)))
+        }));
+      }, [sites]);
+
+      // Progress (data readiness)
+      const readiness = useMemo(()=>{
+        const fields = ["area_m2","tariff_expiry","budget_ytd"];
+        const have = sites.reduce((a,s)=> a + (fields.every(f => s[f]!==undefined && s[f]!=="") ? 1 : 0), 0);
+        const pct = Math.round(100 * have / Math.max(1, sites.length));
+        return pct;
+      }, [sites]);
+
+      const filteredSites = useMemo(()=>{
+        let arr = [...withIntensity];
+        if (filter === "BMS present") arr = arr.filter(s => s.bms);
+        if (filter === "Anomalies only") arr = arr.filter(s => s.anomalies > 0);
+        if (filter === "High intensity"){
+          const max = Math.max(...arr.map(s=>s.intensity||0), 0);
+          arr = arr.filter(s => s.intensity >= max*0.7);
+        }
+        if (sort.key){
+          arr.sort((a,b)=>{
+            const va = a[sort.key], vb = b[sort.key];
+            if (va < vb) return sort.dir==="asc" ? -1 : 1;
+            if (va > vb) return sort.dir==="asc" ? 1 : -1;
+            return 0;
+          });
+        }
+        return arr;
+      }, [withIntensity, filter, sort]);
+
+      const labels = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+      const rndSeries = (base)=> labels.map(()=> Math.round(base*(0.84 + Math.random()*0.32)));
+      const datasetsMain = [
+        { label:"Electricity (kWh)", data: rndSeries(totals.totalElec/12), borderColor:"#8BB366" },
+        { label:"Gas (kWh)",         data: rndSeries(totals.totalGas/12),  borderColor:"#165C5A" },
+        { label:"Water (m³)",        data: rndSeries(totals.totalWater/12), borderColor:"#93b8b6" },
+      ];
+
+      const costElec = totals.totalElec*tariff.elec_p_kwh/100;
+      const costGas  = totals.totalGas*tariff.gas_p_kwh/100;
+      const costWater= totals.totalWater*tariff.water_p_m3;
+
+      const anomalies = useMemo(()=>{
+        const items = sites.flatMap(s => {
+          const weekendRatio = 0.25 + Math.random()*0.6; // mock: 25–85%
+          const flags = [];
+          if (weekendRatio > anomThreshold) flags.push({ site:s.site, type:`Weekend baseload > ${(anomThreshold*100)|0}%`, status:"Open", severity: weekendRatio>0.6 ? "High" : "Med" });
+          if (Math.random() > 0.6) flags.push({ site:s.site, type:"Duplicate account check", status:"Open", severity:"Med" });
+          if (Math.random() > 0.7) flags.push({ site:s.site, type:"Possible leak (water)", status:"Open", severity:"High" });
+          return flags;
+        });
+        return items.slice(0, 12);
+      }, [sites, anomThreshold]);
+
+      // Overdue billing alerts
+      const overdueTenants = useMemo(()=>{
+        const today = new Date("2025-08-01"); // set a stable demo date
+        return tenants.map(t=>{
+          const days = t.invoice_date ? Math.round((today - new Date(t.invoice_date))/(1000*60*60*24)) : 0;
+          const overdue = (t.status!=="Paid") && days>30;
+          return { ...t, days, overdue };
+        });
+      }, [tenants]);
+
+      // Tariff expiry countdown in months
+      function monthsToExpiry(ym){
+        if(!ym) return null;
+        const [y,m] = ym.split("-").map(Number);
+        const now = new Date();
+        const months = (y - now.getFullYear())*12 + (m - (now.getMonth()+1));
+        return months;
+      }
+
+      // Actions: import/export/save/load/print/template
+      function handleImport(){
+        const inp = document.getElementById('hiddenImport');
+        inp.onchange = (e)=>{
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ()=>{
+            try{
+              const rows = parseCSV(reader.result);
+              const r0 = rows[0]||{};
+              if ('site' in r0){
+                const mapped = rows.map(r => ({
+                  id: crypto.randomUUID(),
+                  site: r.site,
+                  elec_kwh: +r.elec_kwh||0,
+                  gas_kwh: +r.gas_kwh||0,
+                  water_m3: +r.water_m3||0,
+                  area_m2: +r.area_m2||0,
+                  bms: String(r.bms).toLowerCase()==="true" || r.bms===1,
+                  anomalies: +r.anomalies||0,
+                  tenants: +r.tenants||0,
+                  service_charge_recovery: Number(r.service_charge_recovery)||0,
+                  budget_ytd: Number(r.budget_ytd)||0,
+                  tariff_expiry: r.tariff_expiry||"",
+                  notes: r.notes||""
+                }));
+                setSites(mapped);
+                toast("Sites imported");
+              } else if ('unit' in r0){
+                setTenants(rows.map(r => ({
+                  id: crypto.randomUUID(), ...r,
+                  tariff_p: Number(r.tariff_p)||0,
+                  last_kwh: r.last_kwh?Number(r.last_kwh):undefined,
+                  last_m3: r.last_m3?Number(r.last_m3):undefined
+                })));
+                toast("Tenants imported");
+              } else if ('org' in r0){
+                setCustomers(rows.map(r => ({ id: crypto.randomUUID(), ...r })));
+                toast("Customers imported");
+              } else {
+                toast("CSV not recognised — include a 'site', 'unit', or 'org' column");
+              }
+            }catch(err){
+              console.error(err); toast("Import failed");
+            } finally {
+              e.target.value = "";
+            }
+          };
+          reader.readAsText(file);
+        };
+        inp.click();
+      }
+      function handleExport(){ exportCSV("sites.csv", sites); }
+      function handleSave(){
+        localStorage.setItem("sites", JSON.stringify(sites));
+        localStorage.setItem("tenants", JSON.stringify(tenants));
+        localStorage.setItem("customers", JSON.stringify(customers));
+        localStorage.setItem("tariff", JSON.stringify(tariff));
+        localStorage.setItem("cf", JSON.stringify(cf));
+        toast("Saved to this browser");
+      }
+      function handleLoad(){
+        const s = JSON.parse(localStorage.getItem("sites")||"null");
+        const t = JSON.parse(localStorage.getItem("tenants")||"null");
+        const c = JSON.parse(localStorage.getItem("customers")||"null");
+        const tf= JSON.parse(localStorage.getItem("tariff")||"null");
+        const cfx= JSON.parse(localStorage.getItem("cf")||"null");
+        if (s) setSites(s);
+        if (t) setTenants(t);
+        if (c) setCustomers(c);
+        if (tf) setTariff(tf);
+        if (cfx) setCf(cfx);
+        toast("Loaded from this browser");
+      }
+      function handlePrint(){ window.print(); }
+      function downloadTemplate(){
+        const sitesT = [{site:"Example Site", elec_kwh:1000, gas_kwh:500, water_m3:10, area_m2:100, bms:true, anomalies:0, tenants:2, service_charge_recovery:1, budget_ytd:1200, tariff_expiry:"2026-12", notes:"Example"}];
+        exportCSV("sites-template.csv", sitesT);
+      }
+
+      // CRUD helpers
+      function setSortKey(key){
+        setSort(prev => prev.key===key ? { key, dir: prev.dir==="asc" ? "desc" : "asc" } : { key, dir:"asc" });
+      }
+      const sortGlyph = k => sort.key===k ? (sort.dir==="asc" ? "▲" : "▼") : "–";
+
+      function openSiteModal(){
+        setForm({ site:"", elec_kwh:0, gas_kwh:0, water_m3:0, area_m2:0, bms:false, anomalies:0, tenants:0, service_charge_recovery:1, budget_ytd:0, tariff_expiry:"", notes:"" });
+        setOpenModal('site');
+      }
+      function saveSite(){
+        if (!form.site) return toast("Site name required");
+        const entry = { id: crypto.randomUUID(), ...form,
+          elec_kwh:+form.elec_kwh||0, gas_kwh:+form.gas_kwh||0, water_m3:+form.water_m3||0, area_m2:+form.area_m2||0,
+          anomalies:+form.anomalies||0, tenants:+form.tenants||0, service_charge_recovery:Number(form.service_charge_recovery)||0,
+          budget_ytd:+form.budget_ytd||0
+        };
+        setSites(prev => [...prev, entry]);
+        setOpenModal(null); toast("Site added");
+      }
+      function delSite(id){
+        setSites(prev => prev.filter(x=>x.id!==id));
+        toast("Site removed");
+      }
+      function openNotes(type,id,current){
+        setNotesCtx({ type,id,text: current||"" });
+        setOpenModal('notes');
+      }
+      function saveNotes(){
+        if(notesCtx.type==='site'){
+          setSites(prev => prev.map(s => s.id===notesCtx.id ? ({...s, notes: notesCtx.text}) : s));
+        }else if(notesCtx.type==='tenant'){
+          setTenants(prev => prev.map(t => t.id===notesCtx.id ? ({...t, notes: notesCtx.text}) : t));
+        }
+        setOpenModal(null); toast("Notes saved");
+      }
+
+      function openTenantModal(){
+        setForm({ unit:"", meter:"", site: sites[0]?.site||"", customer_id: customers[0]?.id||"", last_kwh:"", last_m3:"", tariff_p:"", billed:"", status:"Pending", invoice_date:"", notes:"" });
+        setOpenModal('tenant');
+      }
+      function saveTenant(){
+        if (!form.unit) return toast("Tenant unit required");
+        const entry = { id: crypto.randomUUID(), ...form, tariff_p: Number(form.tariff_p)||0, last_kwh: form.last_kwh?Number(form.last_kwh):undefined, last_m3: form.last_m3?Number(form.last_m3):undefined };
+        setTenants(prev => [...prev, entry]);
+        setOpenModal(null); toast("Tenant added");
+      }
+      function delTenant(id){
+        setTenants(prev => prev.filter(x=>x.id!==id));
+        toast("Tenant removed");
+      }
+
+      function openCustomerModal(){
+        setForm({ org:"", contact:"", email:"", address:"", notes:"" });
+        setOpenModal('customer');
+      }
+      function saveCustomer(){
+        if (!form.org) return toast("Organisation required");
+        const entry = { id: crypto.randomUUID(), ...form };
+        setCustomers(prev => [...prev, entry]);
+        setOpenModal(null); toast("Customer added");
+      }
+      function delCustomer(id){
+        setCustomers(prev => prev.filter(x=>x.id!==id));
+        toast("Customer removed");
+      }
+
+      // Bulk edit (tenants)
+      function openBulkModal(){
+        setForm({ scope:"Pending", new_tariff_p:"", new_status:"", add_days:0 });
+        setOpenModal('bulk');
+      }
+      function applyBulk(){
+        setTenants(prev => prev.map(t=>{
+          const inScope = form.scope==="All" || t.status===form.scope;
+          if(!inScope) return t;
+          return {
+            ...t,
+            tariff_p: form.new_tariff_p? Number(form.new_tariff_p): t.tariff_p,
+            status: form.new_status || t.status
+          }
+        }));
+        setOpenModal(null); toast("Bulk edit applied");
+      }
+
+      // Draft invoice export (simple CSV)
+      function exportInvoicesCSV(){
+        const rows = tenants.map(t => {
+          const cust = customers.find(c=>c.id===t.customer_id);
+          const usage = t.last_kwh ?? t.last_m3 ?? 0;
+          const rate = (t.last_kwh ? (tariff.elec_p_kwh/100) : (t.last_m3 ? tariff.water_p_m3 : 0)) || (t.tariff_p/100) || 0;
+          const amount = usage * rate;
+          return {
+            unit: t.unit,
+            meter: t.meter,
+            site: t.site,
+            customer_org: cust?.org || "",
+            contact: cust?.contact || "",
+            email: cust?.email || "",
+            amount: amount.toFixed(2),
+            status: t.status
+          };
+        });
+        exportCSV("draft-invoices.csv", rows);
+      }
+
+      // Heatmap (simulated 7x24)
+      function buildHeatmap(){
+        const data = [];
+        const days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+        for(let d=0; d<7; d++){
+          const row = Array.from({length:24}, (_,h)=> Math.round(20 + (h>7&&h<18 ? 60:30) + Math.random()*25));
+          data.push({ day: days[d], values: row });
+        }
+        const max = Math.max(...data.flatMap(r=>r.values));
+        return { data, max };
+      }
+      const heat = useMemo(buildHeatmap, [sites, month]);
+
+      return (
+        <Fragment>
+          {/* Top controls (same styling) */}
+          <div className="bar">
+            <span className="chip">Scope: priority sites (OEP focus)</span>
+
+            <label>Month
+              <input type="month" value={month} onChange={e=>setMonth(e.target.value)} style={{marginLeft:8}}/>
+            </label>
+
+            <label>Filter
+              <select value={filter} onChange={e=>setFilter(e.target.value)} style={{marginLeft:8}}>
+                <option>All</option>
+                <option>High intensity</option>
+                <option>BMS present</option>
+                <option>Anomalies only</option>
+              </select>
+            </label>
+
+            <button className="btn" onClick={handleImport}>Import CSV</button>
+            <button className="btn" onClick={handleExport}>Export CSV</button>
+            <button className="btn" onClick={downloadTemplate}>Download Template</button>
+            <button className="btn" onClick={handleSave}>Save</button>
+            <button className="btn" onClick={handleLoad}>Load</button>
+            <button className="btn" onClick={handlePrint}>Print / PDF</button>
+
+            <div className="inline-controls">
+              <label>Elec (p/kWh)
+                <input type="number" step="0.01" value={tariff.elec_p_kwh}
+                  onChange={e=>setTariff(t=>({...t, elec_p_kwh: Number(e.target.value)}))}/>
+              </label>
+              <label>Gas (p/kWh)
+                <input type="number" step="0.01" value={tariff.gas_p_kwh}
+                  onChange={e=>setTariff(t=>({...t, gas_p_kwh: Number(e.target.value)}))}/>
+              </label>
+              <label>Water (£/m³)
+                <input type="number" step="0.01" value={tariff.water_p_m3}
+                  onChange={e=>setTariff(t=>({...t, water_p_m3: Number(e.target.value)}))}/>
+              </label>
+            </div>
+
+            <div className="inline-controls">
+              <label>Elec kg/kWh
+                <input type="number" step="0.001" value={cf.elec_kg_per_kwh}
+                  onChange={e=>setCf(c=>({...c, elec_kg_per_kwh: Number(e.target.value)}))}/>
+              </label>
+              <label>Gas kg/kWh
+                <input type="number" step="0.001" value={cf.gas_kg_per_kwh}
+                  onChange={e=>setCf(c=>({...c, gas_kg_per_kwh: Number(e.target.value)}))}/>
+              </label>
+              <label>Water kg/m³
+                <input type="number" step="0.01" value={cf.water_kg_per_m3}
+                  onChange={e=>setCf(c=>({...c, water_kg_per_m3: Number(e.target.value)}))}/>
+              </label>
+            </div>
+
+            <div className="inline-controls">
+              <label>Weekend threshold ({Math.round(anomThreshold*100)}%)</label>
+              <input className="range" type="range" min="0.2" max="0.8" step="0.05"
+                value={anomThreshold} onChange={e=>setAnomThreshold(Number(e.target.value))}/>
+            </div>
+
+            {/* New: CRUD buttons (visible) */}
+            <button className="btn primary" onClick={openSiteModal}>Add Site</button>
+            <button className="btn primary" onClick={openTenantModal}>Add Tenant</button>
+            <button className="btn primary" onClick={openCustomerModal}>Add Customer</button>
+            <button className="btn" onClick={openBulkModal}>Bulk Edit Tenants</button>
+            <button className="btn" onClick={exportInvoicesCSV}>Export Draft Invoices</button>
+          </div>
+
+          {/* KPI row (unchanged look + extras) */}
+          <div className="grid">
+            <div className="card" style={{gridColumn:'span 3'}}>
+              <div className="kpi">
+                <div style={{flex:1}}>
+                  <h3>Total Electricity</h3>
+                  <div className="v">{totals.totalElec.toLocaleString()} kWh</div>
+                  <div className="tag">{(tariff.elec_p_kwh/100).toFixed(2)} £/kWh</div>
+                </div>
+              </div>
+            </div>
+            <div className="card" style={{gridColumn:'span 3'}}>
+              <div className="kpi">
+                <div style={{flex:1}}>
+                  <h3>Total Gas</h3>
+                  <div className="v">{totals.totalGas.toLocaleString()} kWh</div>
+                  <div className="tag">{(tariff.gas_p_kwh/100).toFixed(2)} £/kWh</div>
+                </div>
+              </div>
+            </div>
+            <div className="card" style={{gridColumn:'span 3'}}>
+              <div className="kpi">
+                <div style={{flex:1}}>
+                  <h3>Total Water</h3>
+                  <div className="v">{totals.totalWater.toLocaleString()} m³</div>
+                  <div className="tag">£{tariff.water_p_m3.toFixed(2)} / m³</div>
+                </div>
+              </div>
+            </div>
+            <div className="card" style={{gridColumn:'span 3'}}>
+              <div className="kpi">
+                <div style={{flex:1}}>
+                  <h3>Estimated Cost (blended)</h3>
+                  <div className="v">{currency(totals.cost)}</div>
+                  <div className="tag">{(tariff.elec_p_kwh/100).toFixed(2)}/{(tariff.gas_p_kwh/100).toFixed(2)}/£{tariff.water_p_m3.toFixed(2)}</div>
+                </div>
+              </div>
+              <div className="kpi" style={{marginTop:8}}>
+                <div style={{flex:1}}>
+                  <h3>Carbon (tCO₂e, YTD)</h3>
+                  <div className="v">{(totals.tco2).toFixed(1)} t</div>
+                  <div className="tag">Factors editable above</div>
+                </div>
+              </div>
+              <div className="kpi" style={{marginTop:8}}>
+                <div style={{flex:1}}>
+                  <h3>Data readiness</h3>
+                  <div className="progress-wrap"><div className="progress-bar" style={{width: readiness + "%"}}></div></div>
+                  <div className="tag">{readiness}% sites complete</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tabs (unchanged labels, with Customers added earlier) */}
+          <div className="tabs">
+            {["Sites","Tenants & Recharges","BMS & Controls","Anomalies","Reports","Customers"].map(t=>(
+              <button key={t} className={"tab" + (tab===t?" active":"")} onClick={()=>setTab(t)}>{t}</button>
+            ))}
+          </div>
+
+          {/* Content */}
+          {tab==="Sites" && (
+            <div className="grid">
+              <div className="card" style={{gridColumn:'span 7'}}>
+                <h3 style={{marginTop:0}}>Energy Trend</h3>
+                <LineChart labels={["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]} datasets={datasetsMain}/>
+              </div>
+
+              <div className="card" style={{gridColumn:'span 5'}}>
+                <h3 style={{marginTop:0}}>Intensity leaderboard (kWh/m²)</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th onClick={()=>setSortKey('site')}>Site <span class="sort">{sortGlyph('site')}</span></th>
+                      <th onClick={()=>setSortKey('intensity')} style={{textAlign:'right'}}>kWh/m² <span class="sort">{sortGlyph('intensity')}</span></th>
+                      <th onClick={()=>setSortKey('bms')}>BMS <span class="sort">{sortGlyph('bms')}</span></th>
+                      <th onClick={()=>setSortKey('anomalies')}>Anom. <span class="sort">{sortGlyph('anomalies')}</span></th>
+                      <th>Tariff</th>
+                      <th>Budget</th>
+                      <th>Notes</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filteredSites.map((s)=>(
+                      <tr key={s.id}>
+                        <td>{s.site}</td>
+                        <td style={{textAlign:'right'}}>{s.intensity}</td>
+                        <td>{s.bms ? <span className="pill green">Yes</span> : <span className="pill grey">No</span>}</td>
+                        <td>{s.anomalies}</td>
+                        <td>{
+                          (()=> {
+                            const m = monthsToExpiry(s.tariff_expiry);
+                            if(m==null) return <span className="pill grey">n/a</span>;
+                            if(m<0) return <span className="pill red">Expired</span>;
+                            if(m<=3) return <span className="pill amber">{m} mo</span>;
+                            return <span className="pill green">{m} mo</span>;
+                          })()
+                        }</td>
+                        <td>{s.budget_ytd ? currency(s.budget_ytd) : "—"}</td>
+                        <td><button className="btn" onClick={()=>openNotes('site', s.id, s.notes||"")}>View</button></td>
+                        <td>
+                          <div className="row-actions">
+                            <button className="btn" title="Delete" onClick={()=>delSite(s.id)}>Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div className="card" style={{gridColumn:'span 7'}}>
+                <h3 style={{marginTop:0}}>Cost Breakdown</h3>
+                <DoughnutChart labels={["Electricity","Gas","Water"]} data={[costElec, costGas, costWater]} />
+                <div className="tag">Elec {currency(costElec)} · Gas {currency(costGas)} · Water {currency(costWater)}</div>
+              </div>
+
+              <div className="card" style={{gridColumn:'span 5'}}>
+                <h3 style={{marginTop:0}}>Usage Heatmap (week x 24h)</h3>
+                <div className="heatmap">
+                  <div></div>
+                  {Array.from({length:24},(_,h)=><div key={"h"+h} style={{textAlign:'center', color:'var(--muted)'}}>{h}</div>)}
+                  {heat.data.map((row,i)=>(
+                    <Fragment key={i}>
+                      <div style={{display:'flex', alignItems:'center', color:'var(--muted)'}}>{row.day}</div>
+                      {row.values.map((v,j)=>(
+                        <div key={i+"-"+j} className="cell" title={`${row.day} ${j}:00 → ${v} kWh`} style={{background: heatColor(v, heat.max)}}></div>
+                      ))}
+                    </Fragment>
+                  ))}
+                </div>
+                <div className="tag" style={{marginTop:6}}>Simulated data for demo. Hook to interval reads/AMR for live heatmap.</div>
+              </div>
+
+              <div className="card" style={{gridColumn:'span 12'}}>
+                <h3 style={{marginTop:0}}>Meters, suppliers & tariffs (snapshot)</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th onClick={()=>setSortKey('site')}>Site <span class="sort">{sortGlyph('site')}</span></th>
+                      <th>Elec (p/kWh)</th><th>Gas (p/kWh)</th><th>Water (£/m³)</th>
+                      <th onClick={()=>setSortKey('tenants')}>Tenants <span class="sort">{sortGlyph('tenants')}</span></th>
+                      <th onClick={()=>setSortKey('service_charge_recovery')}>Recovery <span class="sort">{sortGlyph('service_charge_recovery')}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sites.map((s)=>(
+                      <tr key={s.id}>
+                        <td>{s.site}</td>
+                        <td>{tariff.elec_p_kwh}p</td>
+                        <td>{tariff.gas_p_kwh}p</td>
+                        <td>£{tariff.water_p_m3.toFixed(2)}</td>
+                        <td>{s.tenants}</td>
+                        <td>{Math.round((s.service_charge_recovery||0)*100)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div style={{marginTop:12, display:'flex', gap:8}}>
+                  <button className="btn" onClick={()=>exportCSV("sites.csv", sites)}>Export Sites CSV</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab==="Tenants & Recharges" && (
+            <div className="grid">
+              <div className="card" style={{gridColumn:'span 12'}}>
+                <h3 style={{marginTop:0}}>Recharge matrix</h3>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Unit</th><th>Meter</th><th>Site</th><th>Customer</th>
+                      <th style={{textAlign:'right'}}>Usage</th><th>Tariff</th><th>Billed</th><th>Status</th><th>Invoice</th><th>Notes</th><th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {overdueTenants.map((t)=>(
+                      <tr key={t.id} style={{background: t.overdue ? "rgba(224,102,102,.06)" : undefined}}>
+                        <td>{t.unit}</td>
+                        <td>{t.meter}</td>
+                        <td>{t.site}</td>
+                        <td>{customers.find(c=>c.id===t.customer_id)?.org || "-"}</td>
+                        <td style={{textAlign:'right'}}>{t.last_kwh ? `${t.last_kwh} kWh` : (t.last_m3 ? `${t.last_m3} m³` : "—")}</td>
+                        <td>{t.tariff_p ? `${t.tariff_p}${t.last_kwh ? "p/kWh" : "p/m³"}` : "—"}</td>
+                        <td>{t.billed||"—"}</td>
+                        <td>
+                          {t.overdue ? <span className="pill red">Overdue ({t.days}d)</span>
+                                     : (t.status==="Issued" ? <span className="pill green">Issued</span> : <span className="pill amber">Pending</span>)}
+                        </td>
+                        <td>{t.invoice_date || "—"}</td>
+                        <td><button className="btn" onClick={()=>openNotes('tenant', t.id, t.notes||"")}>View</button></td>
+                        <td>
+                          <div className="row-actions">
+                            {t.overdue && <button className="btn" onClick={()=>toast("Reminder sent (demo)")}>Send reminder</button>}
+                            <button className="btn" onClick={()=>delTenant(t.id)}>Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div style={{marginTop:12, display:'flex', gap:8, alignItems:'center'}}>
+                  <button className="btn" onClick={()=>exportCSV("tenant-recharges.csv", tenants)}>Export CSV</button>
+                  <button className="btn" onClick={exportInvoicesCSV}>Export Draft Invoices</button>
+                  <button className="btn" onClick={openBulkModal}>Bulk Edit (status/tariff)</button>
+                  <span className="chip">Next: auto-apportion from main meter → PDFs / email.</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab==="BMS & Controls" && (
+            <div className="grid">
+              <div className="card" style={{gridColumn:'span 6'}}>
+                <h3 style={{marginTop:0}}>BMS coverage & quick wins</h3>
+                <table>
+                  <thead><tr><th>Site</th><th>BMS</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    {sites.map((s)=>(
+                      <tr key={s.id}>
+                        <td>{s.site}</td>
+                        <td>{s.bms ? "Present" : "None"}</td>
+                        <td>{s.bms ? "Review schedules, fix overrides" : "Add timeclocks/T-stats; optimise hours"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="card" style={{gridColumn:'span 6'}}>
+                <h3 style={{marginTop:0}}>Weekend/Out-of-hours load checks</h3>
+                <ul>
+                  {sites.map((s)=>(
+                    <li key={s.id} style={{marginBottom:8}}>
+                      <strong>{s.site}:</strong> review weekend baseload; target &lt; {Math.round(anomThreshold*100)}% of weekday average.
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {tab==="Anomalies" && (
+            <div className="card">
+              <h3 style={{marginTop:0}}>Open flags</h3>
+              <table>
+                <thead><tr><th>Site</th><th>Type</th><th>Status</th><th>Severity</th></tr></thead>
+                <tbody>
+                  {anomalies.map((a,i)=>(
+                    <tr key={i}>
+                      <td>{a.site}</td>
+                      <td>{a.type}</td>
+                      <td><span className="pill red">{a.status}</span></td>
+                      <td>{a.severity}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div style={{marginTop:12}} className="tag">
+                Flags include duplicate accounts, meter gaps, weekend spikes, and potential leaks — driven by your visible threshold.
+              </div>
+            </div>
+          )}
+
+          {tab==="Reports" && (
+            <div className="card">
+              <h3 style={{marginTop:0}}>Executive summary (auto-draft)</h3>
+              <p>
+                Focus remains on <strong>Oakham Enterprise Park</strong> where sub-metering, recharge processes,
+                and baseload management present the largest savings opportunity. Initial actions: update meters,
+                reconcile supplier accounts, implement a monthly recharge run, and fix control hours (BMS/timeclocks).
+              </p>
+              <ul>
+                <li>Top intensity sites: {withIntensity.slice().sort((a,b)=>b.intensity-a.intensity).slice(0,3).map(s => s.site).join(", ")}</li>
+                <li>Estimated blended annual utilities cost: <strong>{currency(totals.cost)}</strong></li>
+                <li>Carbon YTD: <strong>{totals.tco2.toFixed(1)} tCO₂e</strong> (factors editable).</li>
+                <li>Data model & recharge matrix built for internal ownership (CSV/Excel ingest).</li>
+              </ul>
+              <button className="btn" onClick={()=>{
+                const text = document.querySelector('#app')?.innerText.slice(0,4000) || 'Summary';
+                const blob = new Blob([text],{type:"text/plain"});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a"); a.href=url; a.download="exec-summary.txt"; a.click(); URL.revokeObjectURL(url);
+                toast("Summary exported");
+              }}>Export Summary.txt</button>
+            </div>
+          )}
+
+          {tab==="Customers" && (
+            <div className="card">
+              <h3 style={{marginTop:0}}>Customers for billing</h3>
+              <table>
+                <thead><tr><th>Organisation</th><th>Contact</th><th>Email</th><th>Address</th><th>Notes</th><th></th></tr></thead>
+                <tbody>
+                  {customers.map(c=>(
+                    <tr key={c.id}>
+                      <td>{c.org}</td><td>{c.contact}</td><td>{c.email}</td><td>{c.address}</td><td>{c.notes}</td>
+                      <td><button className="btn" onClick={()=>delCustomer(c.id)}>Delete</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="tag" style={{marginTop:10}}>Link tenants to customers to generate draft invoices.</div>
+              <div style={{marginTop:12, display:'flex', gap:8}}>
+                <button className="btn" onClick={()=>exportCSV("customers.csv", customers)}>Export Customers CSV</button>
+              </div>
+            </div>
+          )}
+
+          {/* Modals */}
+          {openModal==='site' && (
+            <Modal title="Add Site" onClose={()=>setOpenModal(null)}>
+              <div className="form-grid">
+                <label>Site name<input value={form.site} onChange={e=>setForm({...form, site:e.target.value})}/></label>
+                <label>Area (m²)<input type="number" value={form.area_m2} onChange={e=>setForm({...form, area_m2:e.target.value})}/></label>
+                <label>Electricity (kWh)<input type="number" value={form.elec_kwh} onChange={e=>setForm({...form, elec_kwh:e.target.value})}/></label>
+                <label>Gas (kWh)<input type="number" value={form.gas_kwh} onChange={e=>setForm({...form, gas_kwh:e.target.value})}/></label>
+                <label>Water (m³)<input type="number" value={form.water_m3} onChange={e=>setForm({...form, water_m3:e.target.value})}/></label>
+                <label>Tenants<input type="number" value={form.tenants} onChange={e=>setForm({...form, tenants:e.target.value})}/></label>
+                <label>BMS present
+                  <select value={form.bms} onChange={e=>setForm({...form, bms: e.target.value==="true"})}>
+                    <option value="false">No</option><option value="true">Yes</option>
+                  </select>
+                </label>
+                <label>Recovery (0–1)<input type="number" step="0.01" value={form.service_charge_recovery} onChange={e=>setForm({...form, service_charge_recovery:e.target.value})}/></label>
+                <label>Budget YTD (£)<input type="number" step="0.01" value={form.budget_ytd} onChange={e=>setForm({...form, budget_ytd:e.target.value})}/></label>
+                <label>Tariff expiry (YYYY-MM)<input value={form.tariff_expiry} onChange={e=>setForm({...form, tariff_expiry:e.target.value})} placeholder="2026-12"/></label>
+                <label style={{gridColumn:'span 2'}}>Notes<textarea rows="3" value={form.notes} onChange={e=>setForm({...form, notes:e.target.value})}></textarea></label>
+              </div>
+              <div className="modal-actions">
+                <button className="btn" onClick={()=>setOpenModal(null)}>Cancel</button>
+                <button className="btn primary" onClick={saveSite}>Save Site</button>
+              </div>
+            </Modal>
+          )}
+
+          {openModal==='tenant' && (
+            <Modal title="Add Tenant / Recharge Row" onClose={()=>setOpenModal(null)}>
+              <div className="form-grid">
+                <label>Unit<input value={form.unit} onChange={e=>setForm({...form, unit:e.target.value})}/></label>
+                <label>Meter<input value={form.meter} onChange={e=>setForm({...form, meter:e.target.value})}/></label>
+                <label>Site
+                  <select value={form.site} onChange={e=>setForm({...form, site:e.target.value})}>
+                    {sites.map(s => <option key={s.id} value={s.site}>{s.site}</option>)}
+                  </select>
+                </label>
+                <label>Customer
+                  <select value={form.customer_id||""} onChange={e=>setForm({...form, customer_id: e.target.value||null})}>
+                    <option value="">—</option>
+                    {customers.map(c => <option key={c.id} value={c.id}>{c.org}</option>)}
+                  </select>
+                </label>
+                <label>Last kWh<input type="number" value={form.last_kwh||""} onChange={e=>setForm({...form, last_kwh:e.target.value, last_m3:""})}/></label>
+                <label>Last m³<input type="number" value={form.last_m3||""} onChange={e=>setForm({...form, last_m3:e.target.value, last_kwh:""})}/></label>
+                <label>Tariff (p/unit)<input type="number" step="0.01" value={form.tariff_p} onChange={e=>setForm({...form, tariff_p:e.target.value})}/></label>
+                <label>Status
+                  <select value={form.status} onChange={e=>setForm({...form, status:e.target.value})}>
+                    <option>Pending</option><option>Issued</option><option>Paid</option>
+                  </select>
+                </label>
+                <label>Invoice date<input type="date" value={form.invoice_date||""} onChange={e=>setForm({...form, invoice_date:e.target.value})}/></label>
+                <label>Notes<input value={form.notes||""} onChange={e=>setForm({...form, notes:e.target.value})}/></label>
+              </div>
+              <div className="modal-actions">
+                <button className="btn" onClick={()=>setOpenModal(null)}>Cancel</button>
+                <button className="btn primary" onClick={saveTenant}>Save Tenant</button>
+              </div>
+            </Modal>
+          )}
+
+          {openModal==='customer' && (
+            <Modal title="Add Customer" onClose={()=>setOpenModal(null)}>
+              <div className="form-grid" style={{gridTemplateColumns:'1fr 1fr'}}>
+                <label>Organisation<input value={form.org} onChange={e=>setForm({...form, org:e.target.value})}/></label>
+                <label>Contact<input value={form.contact} onChange={e=>setForm({...form, contact:e.target.value})}/></label>
+                <label>Email<input value={form.email} onChange={e=>setForm({...form, email:e.target.value})}/></label>
+                <label>Address<input value={form.address} onChange={e=>setForm({...form, address:e.target.value})}/></label>
+                <label style={{gridColumn:'span 2'}}>Notes<textarea rows="3" value={form.notes} onChange={e=>setForm({...form, notes:e.target.value})}></textarea></label>
+              </div>
+              <div className="modal-actions">
+                <button className="btn" onClick={()=>setOpenModal(null)}>Cancel</button>
+                <button className="btn primary" onClick={saveCustomer}>Save Customer</button>
+              </div>
+            </Modal>
+          )}
+
+          {openModal==='bulk' && (
+            <Modal title="Bulk Edit Tenants" onClose={()=>setOpenModal(null)}>
+              <div className="form-grid" style={{gridTemplateColumns:'1fr 1fr'}}>
+                <label>Scope
+                  <select value={form.scope} onChange={e=>setForm({...form, scope:e.target.value})}>
+                    <option>Pending</option>
+                    <option>Issued</option>
+                    <option>Paid</option>
+                    <option>All</option>
+                  </select>
+                </label>
+                <label>New status
+                  <select value={form.new_status} onChange={e=>setForm({...form, new_status:e.target.value})}>
+                    <option value="">(no change)</option>
+                    <option>Pending</option><option>Issued</option><option>Paid</option>
+                  </select>
+                </label>
+                <label>New tariff (p/unit)
+                  <input type="number" step="0.01" value={form.new_tariff_p||""} onChange={e=>setForm({...form, new_tariff_p:e.target.value})}/>
+                </label>
+              </div>
+              <div className="modal-actions">
+                <button className="btn" onClick={()=>setOpenModal(null)}>Cancel</button>
+                <button className="btn primary" onClick={applyBulk}>Apply</button>
+              </div>
+            </Modal>
+          )}
+
+          {openModal==='notes' && (
+            <Modal title="Notes & Actions" onClose={()=>setOpenModal(null)}>
+              <div className="form-grid" style={{gridTemplateColumns:'1fr'}}>
+                <label>Notes / Actions<textarea rows="6" value={notesCtx.text} onChange={e=>setNotesCtx(n=>({...n, text:e.target.value}))}></textarea></label>
+              </div>
+              <div className="modal-actions">
+                <button className="btn" onClick={()=>setOpenModal(null)}>Cancel</button>
+                <button className="btn primary" onClick={saveNotes}>Save</button>
+              </div>
+            </Modal>
+          )}
+        </Fragment>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("app")).render(<App />);
+
+    // ----- Demo lock: call showLock() to enable (optional) -----
+    function showLock(){ document.getElementById('lock').style.display='flex'; }
+    function unlock(){
+      const pass = document.getElementById('lockInput').value;
+      const expected = localStorage.getItem('dashboard_pass') || 'EcoBalance';
+      if(pass===expected){ document.getElementById('lock').style.display='none'; } else { alert('Wrong passphrase'); }
+    }
+    // Uncomment next line to force a passphrase prompt on load (demo only):
+    // showLock();
+  </script>
+</body>
+</html>
